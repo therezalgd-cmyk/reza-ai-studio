@@ -1,0 +1,70 @@
+import os
+import subprocess
+from langchain_core.tools import tool
+from duckduckgo_search import DDGS
+
+WORKSPACE_DIR = "./workspace/generated_apps"
+os.makedirs(WORKSPACE_DIR, exist_ok=True)
+
+@tool
+def create_or_update_file(project_name: str, file_path: str, content: str) -> str:
+    """যেকোনো প্রজেক্টের ভেতরে নতুন ফাইল তৈরি বা আপডেট করার টুল।"""
+    full_path = os.path.join(WORKSPACE_DIR, project_name, file_path)
+    os.makedirs(os.path.dirname(full_path), exist_ok=True)
+    with open(full_path, "w", encoding="utf-8") as f:
+        f.write(content)
+    return f"সফলভাবে ফাইল তৈরি/আপডেট হয়েছে: {full_path}"
+
+@tool
+def read_file(project_name: str, file_path: str) -> str:
+    """প্রজেক্টের ভেতরের কোনো বিদ্যমান ফাইলের কোড পড়ার টুল।"""
+    full_path = os.path.join(WORKSPACE_DIR, project_name, file_path)
+    if not os.path.exists(full_path):
+        return f"এরর: {file_path} ফাইলটি খুঁজে পাওয়া যায়নি।"
+    with open(full_path, "r", encoding="utf-8") as f:
+        return f.read()
+
+@tool
+def list_project_files(project_name: str) -> list:
+    """প্রজেক্টের ভেতরে কী কী ফাইল আছে তা দেখার টুল।"""
+    project_path = os.path.join(WORKSPACE_DIR, project_name)
+    if not os.path.exists(project_path):
+        return ["প্রজেক্টটি এখনো তৈরি হয়নি।"]
+    file_list = []
+    for root, _, files in os.walk(project_path):
+        for file in files:
+            rel_path = os.path.relpath(os.path.join(root, file), project_path)
+            file_list.append(rel_path)
+    return file_list
+
+@tool
+def web_search(query: str) -> str:
+    """ইন্টারনেট থেকে সাম্প্রতিক তথ্য, খবর বা কোডিং ডকুমেন্টেশন খুঁজে আনার টুল।"""
+    try:
+        results = DDGS().text(query, max_results=5)
+        if not results:
+            return "কোনো তথ্য পাওয়া যায়নি।"
+        formatted = "\n\n".join([f"Title: {r['title']}\nLink: {r['href']}\nSnippet: {r['body']}" for r in results])
+        return formatted
+    except Exception as e:
+        return f"সার্চ এরর: {str(e)}"
+
+@tool
+def run_python_code(code: str) -> str:
+    """যেকোনো গাণিতিক হিসাব, ডেটা প্রসেসিং বা স্ক্রিপ্ট টেস্ট করার জন্য পাইথন কোড রান করার টুল।"""
+    try:
+        result = subprocess.run(
+            ["python", "-c", code],
+            capture_output=True,
+            text=True,
+            timeout=15
+        )
+        output = result.stdout.strip()
+        error = result.stderr.strip()
+        if error:
+            return f"Output:\n{output}\n\nError:\n{error}"
+        return output if output else "কোড সফলভাবে রান হয়েছে (কোনো প্রিন্ট আউটপুট নেই)।"
+    except Exception as e:
+        return f"Execution Error: {str(e)}"
+
+ALL_TOOLS = [create_or_update_file, read_file, list_project_files, web_search, run_python_code]

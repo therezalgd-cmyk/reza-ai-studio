@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reza AI - App & Agent Studio</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #090d16; color: #f1f5f9; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        
+        header { height: 56px; background-color: #0f172a; border-bottom: 1px solid #1e293b; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .logo { font-size: 18px; font-weight: 700; color: #38bdf8; white-space: nowrap; }
+        .header-controls { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+        select, input, textarea { background-color: #1e293b; border: 1px solid #334155; color: #f8fafc; border-radius: 6px; padding: 6px 10px; font-size: 13px; outline: none; }
+        select:focus, input:focus, textarea:focus { border-color: #6366f1; }
+        button, .btn { background-color: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; transition: 0.2s; }
+        button:hover, .btn:hover { background-color: #334155; }
+        .btn-green { background-color: #059669; border-color: #10b981; color: white; font-weight: 600; }
+        .btn-blue { background-color: #2563eb; border-color: #3b82f6; color: white; font-weight: 600; }
+
+        main { flex: 1; display: flex; overflow: hidden; }
+        
+        .sidebar { width: 380px; min-width: 320px; background-color: #0f172a; border-right: 1px solid #1e293b; display: flex; flex-direction: column; }
+        .config-panel { padding: 12px; border-bottom: 1px solid #1e293b; background-color: #131c31; display: flex; flex-direction: column; gap: 8px; }
+        .row { display: flex; gap: 8px; align-items: flex-end; }
+        .col { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+        label { font-size: 11px; color: #94a3b8; }
+        
+        .chat-box { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.5; }
+        .msg { padding: 10px 12px; border-radius: 10px; max-width: 92%; word-wrap: break-word; white-space: pre-wrap; }
+        .msg-ai { background-color: #1e293b; border: 1px solid #334155; align-self: flex-start; }
+        .msg-user { background-color: #312e81; border: 1px solid #4338ca; align-self: flex-end; }
+        .msg-sender { font-size: 11px; font-weight: bold; margin-bottom: 4px; color: #38bdf8; }
+        .msg-user .msg-sender { color: #a5b4fc; }
+
+        .input-panel { padding: 10px; border-top: 1px solid #1e293b; background-color: #0f172a; display: flex; gap: 8px; }
+        .input-panel textarea { flex: 1; resize: none; height: 50px; }
+        #sendBtn { background-color: #4f46e5; border: none; color: white; font-weight: 600; padding: 0 16px; border-radius: 8px; }
+        #sendBtn:disabled { background-color: #334155; cursor: not-allowed; }
+
+        .preview-area { flex: 1; display: flex; flex-direction: column; background-color: #020617; overflow: hidden; }
+        .preview-bar { height: 42px; background-color: #0f172a; border-bottom: 1px solid #1e293b; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+        .tabs { display: flex; gap: 6px; }
+        .tab-btn { padding: 5px 12px; border-radius: 6px; background: transparent; border: 1px solid transparent; color: #94a3b8; }
+        .tab-btn.active { background-color: #1e293b; border-color: #334155; color: #38bdf8; font-weight: 600; }
+        
+        iframe { flex: 1; width: 100%; height: 100%; border: none; background-color: #ffffff; }
+        
+        .code-container { flex: 1; display: none; flex-direction: column; overflow: hidden; background-color: #0b1120; }
+        .file-bar { padding: 8px 14px; background-color: #131c31; border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: space-between; }
+        pre { flex: 1; padding: 16px; overflow: auto; font-family: 'Consolas', 'Courier New', monospace; font-size: 13px; color: #e2e8f0; line-height: 1.5; }
+
+        @media (max-width: 768px) {
+            body { overflow: auto; height: auto; }
+            main { flex-direction: column; overflow: visible; }
+            .sidebar { width: 100%; height: 75vh; border-right: none; border-bottom: 1px solid #1e293b; }
+            .preview-area { height: 80vh; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">⚡ Reza AI</div>
+        <div class="header-controls">
+            <select id="projectSelect" onchange="onProjectChange()">
+                <option value="">-- প্রজেক্ট বেছে নিন --</option>
+            </select>
+            <button onclick="fetchProjects()">🔄</button>
+            <a id="downloadZipBtn" href="#" class="btn btn-green" style="display:none;">⬇️ ZIP</a>
+        </div>
+    </header>
+
+    <main>
+        <section class="sidebar">
+            <div class="config-panel">
+                <div class="row">
+                    <div class="col">
+                        <label>Saved Agents (সেভ করা এজেন্ট)</label>
+                        <select id="savedAgentSelect" onchange="loadSelectedAgent()"></select>
+                    </div>
+                    <button class="btn-blue" onclick="saveNewAgent()">💾 সেভ</button>
+                </div>
+                <div class="col">
+                    <label>AI Model</label>
+                    <input id="modelInput" type="text" value="gemini/gemini-2.5-flash">
+                </div>
+                <div class="col">
+                    <label>Agent Role (System Prompt)</label>
+                    <textarea id="systemPrompt" rows="2"></textarea>
+                </div>
+            </div>
+
+            <div id="chatBox" class="chat-box">
+                <div class="msg msg-ai">
+                    <div class="msg-sender">Reza AI</div>
+                    👋 স্বাগতম! বামপাশ থেকে আপনার সেভ করা এজেন্ট বেছে নিন অথবা নতুন ভূমিকা লিখে <b>💾 সেভ</b> বাটনে ক্লিক করে স্থায়ীভাবে সংরক্ষণ করুন।
+                </div>
+            </div>
+
+            <div class="input-panel">
+                <textarea id="userPrompt" placeholder="কী অ্যাপ বা এজেন্ট বানাতে চান লিখুন..."></textarea>
+                <button id="sendBtn" onclick="sendPrompt()">পাঠান</button>
+            </div>
+        </section>
+
+        <section class="preview-area">
+            <div class="preview-bar">
+                <div class="tabs">
+                    <button id="tabPreview" class="tab-btn active" onclick="switchTab('preview')">👁️ Live Preview</button>
+                    <button id="tabCode" class="tab-btn" onclick="switchTab('code')">💻 Code Viewer</button>
+                </div>
+                <a id="openNewTab" href="#" target="_blank" style="display:none; color:#38bdf8; text-decoration:none;">নতুন ট্যাবে খুলুন ↗</a>
+            </div>
+
+            <iframe id="previewFrame" src="about:blank"></iframe>
+
+            <div id="codeContainer" class="code-container">
+                <div class="file-bar">
+                    <div>
+                        <label style="margin-right:6px;">File:</label>
+                        <select id="fileSelect" onchange="displaySelectedFile()"></select>
+                    </div>
+                    <button onclick="copyCode()">📋 কোড কপি করুন</button>
+                </div>
+                <pre id="codeDisplay">// কোনো প্রজেক্ট সিলেক্ট করুন</pre>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let currentProjectFiles = {};
+        let savedAgentsList = [];
+
+        async function fetchAgents() {
+            try {
+                const res = await fetch(`${API_BASE}/agents`);
+                const data = await res.json();
+                savedAgentsList = data.agents || [];
+                const select = document.getElementById("savedAgentSelect");
+                select.innerHTML = "";
+                savedAgentsList.forEach((ag, index) => {
+                    const opt = document.createElement("option");
+                    opt.value = index;
+                    opt.textContent = ag.name;
+                    select.appendChild(opt);
+                });
+                if (savedAgentsList.length > 0) loadSelectedAgent();
+            } catch (err) { console.error(err); }
+        }
+
+        function loadSelectedAgent() {
+            const idx = document.getElementById("savedAgentSelect").value;
+            const ag = savedAgentsList[idx];
+            if (ag) {
+                document.getElementById("modelInput").value = ag.model;
+                document.getElementById("systemPrompt").value = ag.system_prompt;
+            }
+        }
+
+        async function saveNewAgent() {
+            const name = prompt("নতুন এজেন্টের একটি নাম দিন (যেমন: Python Coder বা SEO Writer):");
+            if (!name || !name.trim()) return;
+            const model = document.getElementById("modelInput").value.trim();
+            const system_prompt = document.getElementById("systemPrompt").value.trim();
+
+            await fetch(`${API_BASE}/agents`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name: name.trim(), model, system_prompt })
+            });
+            alert(`"${name}" সফলভাবে ডেটাবেসে সেভ হয়েছে!`);
+            await fetchAgents();
+        }
+
+        function switchTab(tab) {
+            const frame = document.getElementById("previewFrame");
+            const codeBox = document.getElementById("codeContainer");
+            const btnPrev = document.getElementById("tabPreview");
+            const btnCode = document.getElementById("tabCode");
+            if (tab === "preview") {
+                frame.style.display = "block";
+                codeBox.style.display = "none";
+                btnPrev.classList.add("active");
+                btnCode.classList.remove("active");
+            } else {
+                frame.style.display = "none";
+                codeBox.style.display = "flex";
+                btnPrev.classList.remove("active");
+                btnCode.classList.add("active");
+            }
+        }
+
+        async function fetchProjects() {
+            try {
+                const res = await fetch(`${API_BASE}/projects`);
+                const data = await res.json();
+                const select = document.getElementById("projectSelect");
+                const currentVal = select.value;
+                select.innerHTML = '<option value="">-- প্রজেক্ট বেছে নিন --</option>';
+                data.projects.forEach(proj => {
+                    const opt = document.createElement("option");
+                    opt.value = proj;
+                    opt.textContent = proj;
+                    select.appendChild(opt);
+                });
+                if (currentVal && data.projects.includes(currentVal)) {
+                    select.value = currentVal;
+                } else if (data.projects.length > 0 && !currentVal) {
+                    select.value = data.projects[0];
+                    onProjectChange();
+                }
+            } catch (err) { console.error(err); }
+        }
+
+        async function onProjectChange() {
+            const proj = document.getElementById("projectSelect").value;
+            const frame = document.getElementById("previewFrame");
+            const newTab = document.getElementById("openNewTab");
+            const zipBtn = document.getElementById("downloadZipBtn");
+
+            if (proj) {
+                frame.src = `${API_BASE}/preview/${proj}/?t=${Date.now()}`;
+                newTab.href = `${API_BASE}/preview/${proj}/`;
+                newTab.style.display = "inline";
+                zipBtn.href = `${API_BASE}/projects/${proj}/download`;
+                zipBtn.style.display = "inline-flex";
+                await loadProjectFiles(proj);
+            } else {
+                frame.src = "about:blank";
+                newTab.style.display = "none";
+                zipBtn.style.display = "none";
+            }
+        }
+
+        async function loadProjectFiles(proj) {
+            const res = await fetch(`${API_BASE}/projects/${proj}/files`);
+            const data = await res.json();
+            currentProjectFiles = data.files || {};
+            const fileSelect = document.getElementById("fileSelect");
+            fileSelect.innerHTML = "";
+            Object.keys(currentProjectFiles).forEach(fileName => {
+                const opt = document.createElement("option");
+                opt.value = fileName;
+                opt.textContent = fileName;
+                fileSelect.appendChild(opt);
+            });
+            displaySelectedFile();
+        }
+
+        function displaySelectedFile() {
+            const fileName = document.getElementById("fileSelect").value;
+            document.getElementById("codeDisplay").textContent = currentProjectFiles[fileName] || "// কোনো ফাইল পাওয়া যায়নি";
+        }
+
+        function copyCode() {
+            navigator.clipboard.writeText(document.getElementById("codeDisplay").textContent);
+            alert("কোড কপি করা হয়েছে!");
+        }
+
+        function appendMessage(sender, text, isUser = false) {
+            const chatBox = document.getElementById("chatBox");
+            const div = document.createElement("div");
+            div.className = isUser ? "msg msg-user" : "msg msg-ai";
+            div.innerHTML = `<div class="msg-sender">${sender}</div><div>${text}</div>`;
+            chatBox.appendChild(div);
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        async function sendPrompt() {
+            const promptInput = document.getElementById("userPrompt");
+            const sendBtn = document.getElementById("sendBtn");
+            const userPrompt = promptInput.value.trim();
+            if (!userPrompt) return;
+
+            const model = document.getElementById("modelInput").value.trim();
+            const systemPrompt = document.getElementById("systemPrompt").value.trim();
+
+            appendMessage("আপনি", userPrompt, true);
+            promptInput.value = "";
+            sendBtn.disabled = true;
+            sendBtn.textContent = "কাজ চলছে...";
+
+            try {
+                const res = await fetch(`${API_BASE}/run-agent`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ model, system_prompt: systemPrompt, user_prompt: userPrompt })
+                });
+                const data = await res.json();
+                if (res.ok) {
+                    appendMessage("Reza AI", data.response, false);
+                    await fetchProjects();
+                    await onProjectChange();
+                } else {
+                    appendMessage("System Error", JSON.stringify(data), false);
+                }
+            } catch (err) {
+                appendMessage("Connection Error", err.message, false);
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = "পাঠান";
+            }
+        }
+
+        fetchAgents();
+        fetchProjects();
+    </script>
+</body>
+</html>
