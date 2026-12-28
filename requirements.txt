@@ -6,3 +6,4 @@ langchain-litellm
 litellm
 pydantic
 python-dotenv
+duckduckgo-search
