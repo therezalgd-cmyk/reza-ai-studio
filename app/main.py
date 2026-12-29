@@ -50,10 +50,10 @@ def init_db():
     c.execute("SELECT COUNT(*) FROM agents")
     if c.fetchone()[0] == 0:
         c.execute("INSERT INTO agents (name, model, system_prompt) VALUES (?, ?, ?)",
-                  ("App Builder (Default)", "gemini/gemini-2.5-flash",
+                  ("App Builder (Default)", "gemini/gemini-3.5-flash-lite",
                    "তুমি Reza AI-এর একজন দক্ষ ফুল-স্ট্যাক ডেভেলপার। ইউজারের চাহিদা অনুযায়ী টুল ব্যবহার করে প্রজেক্ট ফোল্ডারে ফাইল তৈরি ও এডিট করো। কোনো ফাইল এডিট করার আগে read_file দিয়ে পড়ে নেবে।"))
         c.execute("INSERT INTO agents (name, model, system_prompt) VALUES (?, ?, ?)",
-                  ("General AI Assistant", "gemini/gemini-2.5-flash",
+                  ("General AI Assistant", "gemini/gemini-3.5-flash-lite",
                    "তুমি Reza AI-এর একজন বুদ্ধিমান পার্সোনাল এআই এজেন্ট। প্রয়োজনে web_search এবং run_python_code টুল ব্যবহার করে সঠিক উত্তর দাও।"))
     conn.commit()
     conn.close()
@@ -63,7 +63,7 @@ init_db()
 app.mount("/preview", StaticFiles(directory=WORKSPACE_DIR, html=True), name="preview")
 
 class AgentRequest(BaseModel):
-    model: str = "gemini/gemini-2.5-flash"
+    model: str = "gemini/gemini-3.5-flash-lite"
     system_prompt: str
     user_prompt: str
 
