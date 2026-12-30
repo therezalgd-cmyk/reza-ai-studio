@@ -13,7 +13,7 @@
         .header-controls { display: flex; align-items: center; gap: 8px; font-size: 13px; }
         select, input, textarea { background-color: #1e293b; border: 1px solid #334155; color: #f8fafc; border-radius: 6px; padding: 6px 10px; font-size: 13px; outline: none; }
         select:focus, input:focus, textarea:focus { border-color: #6366f1; }
-        button, .btn { background-color: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; transition: 0.2s; }
+        button, .btn { background-color: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; transition: 0.2s; }
         button:hover, .btn:hover { background-color: #334155; }
         .btn-green { background-color: #059669; border-color: #10b981; color: white; font-weight: 600; }
         .btn-blue { background-color: #2563eb; border-color: #3b82f6; color: white; font-weight: 600; }
@@ -33,8 +33,11 @@
         .msg-sender { font-size: 11px; font-weight: bold; margin-bottom: 4px; color: #38bdf8; }
         .msg-user .msg-sender { color: #a5b4fc; }
 
-        .input-panel { padding: 10px; border-top: 1px solid #1e293b; background-color: #0f172a; display: flex; gap: 8px; }
+        .input-panel { padding: 10px; border-top: 1px solid #1e293b; background-color: #0f172a; display: flex; gap: 6px; align-items: stretch; }
         .input-panel textarea { flex: 1; resize: none; height: 50px; }
+        #micBtn { background-color: #1e293b; border: 1px solid #334155; font-size: 18px; padding: 0 12px; border-radius: 8px; }
+        #micBtn.listening { background-color: #dc2626; border-color: #ef4444; animation: pulse 1.2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
         #sendBtn { background-color: #4f46e5; border: none; color: white; font-weight: 600; padding: 0 16px; border-radius: 8px; }
         #sendBtn:disabled { background-color: #334155; cursor: not-allowed; }
 
@@ -94,12 +97,13 @@
             <div id="chatBox" class="chat-box">
                 <div class="msg msg-ai">
                     <div class="msg-sender">Reza AI</div>
-                    👋 স্বাগতম! বামপাশ থেকে আপনার সেভ করা এজেন্ট বেছে নিন অথবা নতুন ভূমিকা লিখে <b>💾 সেভ</b> বাটনে ক্লিক করে স্থায়ীভাবে সংরক্ষণ করুন।
+                    👋 স্বাগতম! টাইপ করে অথবা নিচের <b>🎙️ মাইক্রোফোন</b> বাটনে চেপে কথা বলে আপনার নির্দেশ দিন।
                 </div>
             </div>
 
             <div class="input-panel">
-                <textarea id="userPrompt" placeholder="কী অ্যাপ বা এজেন্ট বানাতে চান লিখুন..."></textarea>
+                <textarea id="userPrompt" placeholder="লিখুন বা 🎙️ চেপে কথা বলুন..."></textarea>
+                <button id="micBtn" onclick="toggleVoice()" title="কথা বলে লিখুন">🎙️</button>
                 <button id="sendBtn" onclick="sendPrompt()">পাঠান</button>
             </div>
         </section>
@@ -132,6 +136,51 @@
         const API_BASE = window.location.origin;
         let currentProjectFiles = {};
         let savedAgentsList = [];
+        let recognition = null;
+        let isListening = false;
+
+        // Voice Input Setup (বাংলা ও ইংরেজি সাপোর্ট)
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.lang = 'bn-BD';
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                isListening = true;
+                document.getElementById("micBtn").classList.add("listening");
+                document.getElementById("userPrompt").placeholder = "শুনছি... এখন কথা বলুন...";
+            };
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                const promptBox = document.getElementById("userPrompt");
+                promptBox.value = (promptBox.value ? promptBox.value + " " : "") + transcript;
+            };
+
+            recognition.onerror = (event) => {
+                alert("ভয়েস এরর: " + event.error);
+            };
+
+            recognition.onend = () => {
+                isListening = false;
+                document.getElementById("micBtn").classList.remove("listening");
+                document.getElementById("userPrompt").placeholder = "লিখুন বা 🎙️ চেপে কথা বলুন...";
+            };
+        }
+
+        function toggleVoice() {
+            if (!recognition) {
+                alert("দুঃখিত, আপনার ব্রাউজারটি ভয়েস ইনপুট সাপোর্ট করে না। Chrome ব্যবহার করুন।");
+                return;
+            }
+            if (isListening) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        }
 
         async function fetchAgents() {
             try {
