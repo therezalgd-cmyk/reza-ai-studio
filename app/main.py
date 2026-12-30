@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel
 from dotenv import load_dotenv
-from app.agent_engine.graph import run_custom_agent
+from app.agent_engine.graph import run_agent as run_custom_agent
 
 load_dotenv()
 
