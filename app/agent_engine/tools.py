@@ -1,3 +1,5 @@
+import urllib.request
+import urllib.parse
 import os
 import subprocess
 from langchain_core.tools import tool
@@ -66,5 +68,24 @@ def run_python_code(code: str) -> str:
         return output if output else "কোড সফলভাবে রান হয়েছে (কোনো প্রিন্ট আউটপুট নেই)।"
     except Exception as e:
         return f"Execution Error: {str(e)}"
+@tool
+def generate_cartoon_image(project_name: str, filename: str, prompt: str) -> str:
+    """এআই দিয়ে কার্টুন বা ইলাস্ট্রেশন ছবি তৈরি করে প্রজেক্ট ফোল্ডারে সেভ করে।"""
+    try:
+        full_path = os.path.join(WORKSPACE_DIR, project_name, filename)
+        os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
-ALL_TOOLS = [create_or_update_file, read_file, list_project_files, web_search, run_python_code]
+        cartoon_prompt = f"3D Pixar Disney cartoon animation style, vibrant colors, vertical 9:16 aspect ratio, {prompt}"
+        encoded_prompt = urllib.parse.quote(cartoon_prompt)
+        base = "https://pollinations.ai"
+        url = f"{base}/prompt/{encoded_prompt}?width=720&height=1280&nologo=true"
+
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=45) as response:
+            with open(full_path, "wb") as f:
+                f.write(response.read())
+
+        return f"Success: কার্টুন ছবি '{project_name}/{filename}' সফলভাবে তৈরি ও সেভ হয়েছে।"
+    except Exception as e:
+        return f"Error generating image: {str(e)}"
+ALL_TOOLS = [create_or_update_file, read_file, list_project_files, web_search, run_python_code, generate_cartoon_image]
