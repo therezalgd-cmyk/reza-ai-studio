@@ -33,3 +33,7 @@ def build_custom_agent(model_name: str, system_prompt: str, enabled_tools: list 
     workflow.add_edge("tools", "agent")
 
     return workflow.compile()
+def run_custom_agent(model_name: str, system_prompt: str, user_prompt: str) -> str:
+    agent = build_custom_agent(model_name=model_name, system_prompt=system_prompt)
+    result = agent.invoke({"messages": [HumanMessage(content=user_prompt)]})
+    return result["messages"][-1].content
