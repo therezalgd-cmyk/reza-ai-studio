@@ -55,6 +55,7 @@ def init_db():
         c.execute("INSERT INTO agents (name, model, system_prompt) VALUES (?, ?, ?)",
                   ("General AI Assistant", "gemini/gemini-3.5-flash-lite",
                    "তুমি Reza AI-এর একজন বুদ্ধিমান পার্সোনাল এআই এজেন্ট। প্রয়োজনে web_search এবং run_python_code টুল ব্যবহার করে সঠিক উত্তর দাও।"))
+    c.execute("UPDATE agents SET model = 'gemini/gemini-3.5-flash-lite' WHERE model = 'gemini/gemini-2.5-flash'")
     conn.commit()
     conn.close()
 
