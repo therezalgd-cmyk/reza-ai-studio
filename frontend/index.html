@@ -11,7 +11,7 @@
         header { height: 56px; background-color: #0f172a; border-bottom: 1px solid #1e293b; padding: 0 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
         .logo { font-size: 18px; font-weight: 700; color: #38bdf8; white-space: nowrap; }
         .header-controls { display: flex; align-items: center; gap: 8px; font-size: 13px; }
-        select, input, textarea { background-color: #1e293b; border: 1px solid #334155; color: #f8fafc; border-radius: 6px; padding: 6px 10px; font-size: 13px; outline: none; }
+        select, input[type="text"], textarea { background-color: #1e293b; border: 1px solid #334155; color: #f8fafc; border-radius: 6px; padding: 6px 10px; font-size: 13px; outline: none; }
         select:focus, input:focus, textarea:focus { border-color: #6366f1; }
         button, .btn { background-color: #1e293b; color: #e2e8f0; border: 1px solid #334155; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; transition: 0.2s; }
         button:hover, .btn:hover { background-color: #334155; }
@@ -20,14 +20,17 @@
 
         main { flex: 1; display: flex; overflow: hidden; }
         
-        .sidebar { width: 380px; min-width: 320px; background-color: #0f172a; border-right: 1px solid #1e293b; display: flex; flex-direction: column; }
+        .sidebar { width: 390px; min-width: 320px; background-color: #0f172a; border-right: 1px solid #1e293b; display: flex; flex-direction: column; }
         .config-panel { padding: 12px; border-bottom: 1px solid #1e293b; background-color: #131c31; display: flex; flex-direction: column; gap: 8px; }
         .row { display: flex; gap: 8px; align-items: flex-end; }
         .col { flex: 1; display: flex; flex-direction: column; gap: 4px; }
         label { font-size: 11px; color: #94a3b8; }
+
+        .team-toggle { display: flex; align-items: center; gap: 8px; background-color: #1e1b4b; border: 1px solid #4338ca; padding: 7px 10px; border-radius: 6px; cursor: pointer; font-size: 12px; color: #c7d2fe; font-weight: 600; }
+        .team-toggle input { width: 15px; height: 15px; accent-color: #6366f1; cursor: pointer; }
         
         .chat-box { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; line-height: 1.5; }
-        .msg { padding: 10px 12px; border-radius: 10px; max-width: 92%; word-wrap: break-word; white-space: pre-wrap; }
+        .msg { padding: 10px 12px; border-radius: 10px; max-width: 94%; word-wrap: break-word; white-space: pre-wrap; }
         .msg-ai { background-color: #1e293b; border: 1px solid #334155; align-self: flex-start; }
         .msg-user { background-color: #312e81; border: 1px solid #4338ca; align-self: flex-end; }
         .msg-sender { font-size: 11px; font-weight: bold; margin-bottom: 4px; color: #38bdf8; }
@@ -56,7 +59,7 @@
         @media (max-width: 768px) {
             body { overflow: auto; height: auto; }
             main { flex-direction: column; overflow: visible; }
-            .sidebar { width: 100%; height: 75vh; border-right: none; border-bottom: 1px solid #1e293b; }
+            .sidebar { width: 100%; height: 78vh; border-right: none; border-bottom: 1px solid #1e293b; }
             .preview-area { height: 80vh; }
         }
     </style>
@@ -92,12 +95,16 @@
                     <label>Agent Role (System Prompt)</label>
                     <textarea id="systemPrompt" rows="2"></textarea>
                 </div>
+                <label class="team-toggle">
+                    <input type="checkbox" id="teamModeCheck">
+                    <span>🤝 Multi-Agent Team Mode (Architect ➔ Dev ➔ QA)</span>
+                </label>
             </div>
 
             <div id="chatBox" class="chat-box">
                 <div class="msg msg-ai">
                     <div class="msg-sender">Reza AI</div>
-                    👋 স্বাগতম! টাইপ করে অথবা নিচের <b>🎙️ মাইক্রোফোন</b> বাটনে চেপে কথা বলে আপনার নির্দেশ দিন।
+                    👋 স্বাগতম! বড় প্রজেক্ট বানাতে চাইলে উপরের <b>🤝 Multi-Agent Team Mode</b> টিক দিয়ে দিন—তাহলে ৩ জন বিশেষজ্ঞ এজেন্ট মিলে আপনার অ্যাপটি বানাবে ও যাচাই করবে!
                 </div>
             </div>
 
@@ -139,7 +146,6 @@
         let recognition = null;
         let isListening = false;
 
-        // Voice Input Setup (বাংলা ও ইংরেজি সাপোর্ট)
         if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             recognition = new SpeechRecognition();
@@ -152,13 +158,11 @@
                 document.getElementById("micBtn").classList.add("listening");
                 document.getElementById("userPrompt").placeholder = "শুনছি... এখন কথা বলুন...";
             };
-
             recognition.onresult = (event) => {
                 const transcript = event.results[0][0].transcript;
                 const promptBox = document.getElementById("userPrompt");
                 promptBox.value = (promptBox.value ? promptBox.value + " " : "") + transcript;
             };
-
             recognition.onerror = (event) => {
                 alert("ভয়েস এরর: " + event.error);
             };
@@ -172,7 +176,7 @@
 
         function toggleVoice() {
             if (!recognition) {
-                alert("দুঃখিত, আপনার ব্রাউজারটি ভয়েস ইনপুট সাপোর্ট করে না। Chrome ব্যবহার করুন।");
+                alert("দুঃখিত, আপনার ব্রাউজারটি ভয়েস ইনপুট সাপোর্ট করে না।");
                 return;
             }
             if (isListening) {
@@ -209,7 +213,7 @@
         }
 
         async function saveNewAgent() {
-            const name = prompt("নতুন এজেন্টের একটি নাম দিন (যেমন: Python Coder বা SEO Writer):");
+            const name = prompt("নতুন এজেন্টের একটি নাম দিন:");
             if (!name || !name.trim()) return;
             const model = document.getElementById("modelInput").value.trim();
             const system_prompt = document.getElementById("systemPrompt").value.trim();
@@ -320,6 +324,7 @@
         async function sendPrompt() {
             const promptInput = document.getElementById("userPrompt");
             const sendBtn = document.getElementById("sendBtn");
+            const isTeam = document.getElementById("teamModeCheck").checked;
             const userPrompt = promptInput.value.trim();
             if (!userPrompt) return;
 
@@ -329,17 +334,17 @@
             appendMessage("আপনি", userPrompt, true);
             promptInput.value = "";
             sendBtn.disabled = true;
-            sendBtn.textContent = "কাজ চলছে...";
+            sendBtn.textContent = isTeam ? "টিম কাজ করছে..." : "কাজ চলছে...";
 
             try {
                 const res = await fetch(`${API_BASE}/run-agent`, {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ model, system_prompt: systemPrompt, user_prompt: userPrompt })
+                    body: JSON.stringify({ model, system_prompt: systemPrompt, user_prompt: userPrompt, team_mode: isTeam })
                 });
                 const data = await res.json();
                 if (res.ok) {
-                    appendMessage("Reza AI", data.response, false);
+                    appendMessage(isTeam ? "Reza AI (Team Mode)" : "Reza AI", data.response, false);
                     await fetchProjects();
                     await onProjectChange();
                 } else {
