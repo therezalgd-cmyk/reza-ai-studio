@@ -86,7 +86,7 @@ def generate_cartoon_image(project_name: str, filename: str, prompt: str) -> str
         )
         sub = "router"
         host = f"https://{sub}.huggingface.co"
-        api_url = f"{host}/hf-inference/models/black-forest-labs/FLUX.1-schnell"
+        api_url = f"{host}/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0"
         headers = {
             "Authorization": f"Bearer {hf_token}",
             "Content-Type": "application/json"
