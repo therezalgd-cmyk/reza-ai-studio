@@ -71,7 +71,7 @@ def run_python_code(code: str) -> str:
         return f"Execution Error: {str(e)}"
 @tool
 def generate_cartoon_image(project_name: str, filename: str, prompt: str) -> str:
-    """Google Imagen AI দিয়ে মীনা বা Tom & Jerry স্টাইলের কার্টুন ছবি তৈরি করে সেভ করে।"""
+    """Google Gemini Free Image API দিয়ে মীনা বা Tom & Jerry স্টাইলের কার্টুন ছবি তৈরি করে সেভ করে।"""
     try:
         import base64
         full_path = os.path.join(WORKSPACE_DIR, project_name, filename)
@@ -82,26 +82,29 @@ def generate_cartoon_image(project_name: str, filename: str, prompt: str) -> str
             return "Error: Render Environment-এ GEMINI_API_KEY সেট করা নেই।"
 
         cartoon_prompt = (
-            f"Classic 2D hand-drawn cartoon illustration, Meena cartoon and Tom and Jerry expressive animation style, "
-            f"clear black ink outlines, vibrant colors, expressive faces, {prompt}"
+            f"Generate a classic 2D hand-drawn cartoon illustration in Meena cartoon and Tom and Jerry expressive animation style, "
+            f"clear black ink outlines, vibrant colors, expressive faces, vertical 9:16 portrait scene: {prompt}"
         )
         sub = "generativelanguage"
         host = f"https://{sub}.googleapis.com"
-        api_url = f"{host}/v1beta/models/imagen-3.0-generate-002:predict?key={gemini_key}"
+        api_url = f"{host}/v1beta/models/gemini-2.5-flash-image:generateContent?key={gemini_key}"
         headers = {"Content-Type": "application/json"}
         payload = json.dumps({
-            "instances": [{"prompt": cartoon_prompt}],
-            "parameters": {"sampleCount": 1, "aspectRatio": "9:16"}
+            "contents": [{"parts": [{"text": cartoon_prompt}]}],
+            "generationConfig": {"responseModalities": ["IMAGE"]}
         }).encode("utf-8")
 
         req = urllib.request.Request(api_url, data=payload, headers=headers, method="POST")
         with urllib.request.urlopen(req, timeout=60) as response:
             res_data = json.loads(response.read().decode("utf-8"))
-            b64_img = res_data["predictions"][0]["bytesBase64Encoded"]
-            with open(full_path, "wb") as f:
-                f.write(base64.b64decode(b64_img))
-
-        return f"Success: কার্টুন ছবি '{project_name}/{filename}' সফলভাবে তৈরি ও সেভ হয়েছে।"
+            parts = res_data["candidates"][0]["content"]["parts"]
+            for p in parts:
+                if "inlineData" in p:
+                    b64_img = p["inlineData"]["data"]
+                    with open(full_path, "wb") as f:
+                        f.write(base64.b64decode(b64_img))
+                    return f"Success: কার্টুন ছবি '{project_name}/{filename}' সফলভাবে তৈরি ও সেভ হয়েছে।"
+            return "Error: মডেল থেকে ইমেজ ডেটা পাওয়া যায়নি।"
     except Exception as e:
         return f"Error generating image: {str(e)}"
 ALL_TOOLS = [create_or_update_file, read_file, list_project_files, web_search, run_python_code, generate_cartoon_image]
