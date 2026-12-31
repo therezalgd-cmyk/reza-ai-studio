@@ -71,32 +71,35 @@ def run_python_code(code: str) -> str:
         return f"Execution Error: {str(e)}"
 @tool
 def generate_cartoon_image(project_name: str, filename: str, prompt: str) -> str:
-    """Hugging Face AI দিয়ে মীনা বা Tom & Jerry স্টাইলের কার্টুন ছবি তৈরি করে সেভ করে।"""
+    """Google Imagen AI দিয়ে মীনা বা Tom & Jerry স্টাইলের কার্টুন ছবি তৈরি করে সেভ করে।"""
     try:
+        import base64
         full_path = os.path.join(WORKSPACE_DIR, project_name, filename)
         os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
-        hf_token = os.getenv("HF_TOKEN")
-        if not hf_token:
-            return "Error: Render Environment-এ HF_TOKEN সেট করা নেই।"
+        gemini_key = os.getenv("GEMINI_API_KEY")
+        if not gemini_key:
+            return "Error: Render Environment-এ GEMINI_API_KEY সেট করা নেই।"
 
         cartoon_prompt = (
             f"Classic 2D hand-drawn cartoon illustration, Meena cartoon and Tom and Jerry expressive animation style, "
-            f"clear black ink outlines, vibrant colors, expressive faces, vertical 9:16 composition, {prompt}"
+            f"clear black ink outlines, vibrant colors, expressive faces, {prompt}"
         )
-        sub = "router"
-        host = f"https://{sub}.huggingface.co"
-        api_url = f"{host}/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0"
-        headers = {
-            "Authorization": f"Bearer {hf_token}",
-            "Content-Type": "application/json"
-        }
-        payload = json.dumps({"inputs": cartoon_prompt}).encode("utf-8")
-        req = urllib.request.Request(api_url, data=payload, headers=headers, method="POST")
+        sub = "generativelanguage"
+        host = f"https://{sub}.googleapis.com"
+        api_url = f"{host}/v1beta/models/imagen-3.0-generate-002:predict?key={gemini_key}"
+        headers = {"Content-Type": "application/json"}
+        payload = json.dumps({
+            "instances": [{"prompt": cartoon_prompt}],
+            "parameters": {"sampleCount": 1, "aspectRatio": "9:16"}
+        }).encode("utf-8")
 
+        req = urllib.request.Request(api_url, data=payload, headers=headers, method="POST")
         with urllib.request.urlopen(req, timeout=60) as response:
+            res_data = json.loads(response.read().decode("utf-8"))
+            b64_img = res_data["predictions"][0]["bytesBase64Encoded"]
             with open(full_path, "wb") as f:
-                f.write(response.read())
+                f.write(base64.b64decode(b64_img))
 
         return f"Success: কার্টুন ছবি '{project_name}/{filename}' সফলভাবে তৈরি ও সেভ হয়েছে।"
     except Exception as e:
