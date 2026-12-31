@@ -1,3 +1,4 @@
+import json
 import urllib.request
 import urllib.parse
 import os
@@ -70,18 +71,30 @@ def run_python_code(code: str) -> str:
         return f"Execution Error: {str(e)}"
 @tool
 def generate_cartoon_image(project_name: str, filename: str, prompt: str) -> str:
-    """এআই দিয়ে কার্টুন বা ইলাস্ট্রেশন ছবি তৈরি করে প্রজেক্ট ফোল্ডারে সেভ করে।"""
+    """Hugging Face AI দিয়ে মীনা বা Tom & Jerry স্টাইলের কার্টুন ছবি তৈরি করে সেভ করে।"""
     try:
         full_path = os.path.join(WORKSPACE_DIR, project_name, filename)
         os.makedirs(os.path.dirname(full_path), exist_ok=True)
 
-        cartoon_prompt = f"3D Pixar Disney cartoon animation style, vibrant colors, vertical 9:16 aspect ratio, {prompt}"
-        encoded_prompt = urllib.parse.quote(cartoon_prompt)
-        base = "https://pollinations.ai"
-        url = f"{base}/prompt/{encoded_prompt}?width=720&height=1280&nologo=true"
+        hf_token = os.getenv("HF_TOKEN")
+        if not hf_token:
+            return "Error: Render Environment-এ HF_TOKEN সেট করা নেই।"
 
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-        with urllib.request.urlopen(req, timeout=45) as response:
+        cartoon_prompt = (
+            f"Classic 2D hand-drawn cartoon illustration, Meena cartoon and Tom and Jerry expressive animation style, "
+            f"clear black ink outlines, vibrant colors, expressive faces, vertical 9:16 composition, {prompt}"
+        )
+        sub = "router"
+        host = f"https://{sub}.huggingface.co"
+        api_url = f"{host}/hf-inference/models/black-forest-labs/FLUX.1-schnell"
+        headers = {
+            "Authorization": f"Bearer {hf_token}",
+            "Content-Type": "application/json"
+        }
+        payload = json.dumps({"inputs": cartoon_prompt}).encode("utf-8")
+        req = urllib.request.Request(api_url, data=payload, headers=headers, method="POST")
+
+        with urllib.request.urlopen(req, timeout=60) as response:
             with open(full_path, "wb") as f:
                 f.write(response.read())
 
